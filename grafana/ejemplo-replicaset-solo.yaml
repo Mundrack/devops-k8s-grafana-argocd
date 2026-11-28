@@ -1,0 +1,33 @@
+# Para comparar: un ReplicaSet creado directamente, sin Deployment.
+# Mantiene 3 Pods de nginx igual que el de Grafana, pero no sabe hacer actualizaciones graduales
+# ni volver atrás: si se cambia la imagen aquí, los Pods que ya existen NO se actualizan.
+# Por eso en la práctica se usa el Deployment y se deja que él maneje sus ReplicaSets.
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: nginx-rs-solo
+  namespace: grafana-demo
+  labels:
+    app: nginx-rs-solo
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx-rs-solo
+  template:
+    metadata:
+      labels:
+        app: nginx-rs-solo
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.30.8-alpine
+          ports:
+            - containerPort: 80
+          resources:
+            requests:
+              cpu: 20m
+              memory: 16Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi

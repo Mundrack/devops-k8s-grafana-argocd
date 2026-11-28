@@ -1,0 +1,91 @@
+# El Deployment de Grafana con 3 réplicas.
+# El Deployment no crea los Pods directamente: crea un ReplicaSet (con un sufijo de hash de la
+# plantilla) y el ReplicaSet mantiene la cantidad de Pods. Si cambia la plantilla (imagen, variables),
+# el Deployment crea un ReplicaSet NUEVO y pasa los Pods de uno a otro poco a poco (rolling update);
+# el viejo queda en 0 para poder volver atrás (kubectl rollout undo).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grafana
+  namespace: grafana-demo
+  labels:
+    app: grafana
+    tarea: deployment-replicaset
+  annotations:
+    kubernetes.io/change-cause: "v1: Grafana 12.4.16 con 3 réplicas"
+spec:
+  replicas: 3
+  revisionHistoryLimit: 5 # cuántos ReplicaSets viejos se guardan para volver atrás
+  selector:
+    matchLabels:
+      app: grafana # el ReplicaSet controla los Pods que tienen esta etiqueta
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1 # durante una actualización puede haber 1 Pod de más
+      maxUnavailable: 0 # y nunca uno de menos: el servicio no se corta
+  template:
+    metadata:
+      labels:
+        app: grafana
+        tarea: deployment-replicaset
+    spec:
+      containers:
+        - name: grafana
+          image: grafana/grafana:12.4.16
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            # Solo lectura para quien entra: se ve el tablero sin usuario y nadie puede entrar como admin.
+            - name: GF_AUTH_ANONYMOUS_ENABLED
+              value: "true"
+            - name: GF_AUTH_ANONYMOUS_ORG_ROLE
+              value: "Viewer"
+            - name: GF_AUTH_DISABLE_LOGIN_FORM
+              value: "true"
+            - name: GF_AUTH_BASIC_ENABLED
+              value: "false"
+            - name: GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH
+              value: /var/lib/grafana/dashboards/demo.json
+            - name: GF_USERS_DEFAULT_THEME
+              value: "light"
+            - name: GF_ANALYTICS_REPORTING_ENABLED
+              value: "false"
+            - name: GF_ANALYTICS_CHECK_FOR_UPDATES
+              value: "false"
+            - name: GF_NEWS_NEWS_FEED_ENABLED
+              value: "false"
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          readinessProbe: # el Service solo manda visitas a los Pods listos
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe: # si Grafana se cuelga, Kubernetes reinicia el contenedor
+            httpGet:
+              path: /api/health
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          volumeMounts:
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/datasources/datasources.yaml
+              subPath: datasources.yaml
+            - name: provisioning
+              mountPath: /etc/grafana/provisioning/dashboards/dashboards.yaml
+              subPath: dashboards.yaml
+            - name: provisioning
+              mountPath: /var/lib/grafana/dashboards/demo.json
+              subPath: demo.json
+      volumes:
+        - name: provisioning
+          configMap:
+            name: grafana-provisioning

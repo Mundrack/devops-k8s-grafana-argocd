@@ -1,0 +1,43 @@
+# Tarea 4 · Argo CD (GitOps) · 1. Deployment
+# Una aplicación web (php-apache, la de la guía oficial de HPA de Kubernetes: cada visita hace un
+# cálculo, así que con carga sube la CPU y se ve el escalamiento).
+# Argo CD lee este archivo del repositorio y lo aplica en el clúster: Git es la fuente de verdad.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web-hpa
+  labels:
+    app: web-hpa
+    tarea: argocd-gitops
+spec:
+  replicas: 2 # réplicas iniciales; después las maneja el HPA (entre 2 y 5)
+  selector:
+    matchLabels:
+      app: web-hpa # debe coincidir con las etiquetas de la plantilla
+  template:
+    metadata:
+      labels:
+        app: web-hpa
+        tarea: argocd-gitops
+    spec:
+      containers:
+        - name: web
+          image: registry.k8s.io/hpa-example
+          ports:
+            - name: http
+              containerPort: 80 # el puerto de la aplicación
+          env:
+            - name: VERSION_DESPLIEGUE
+              value: "v1" # se cambia en Git para mostrar la sincronización automática
+          resources:
+            requests: # lo que el Pod reserva; el HPA calcula el % de CPU sobre esto
+              cpu: 200m
+              memory: 64Mi
+            limits: # el máximo que puede usar
+              cpu: 500m
+              memory: 128Mi
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5

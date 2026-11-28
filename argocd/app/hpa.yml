@@ -1,0 +1,26 @@
+# Tarea 4 · Argo CD (GitOps) · 3. Horizontal Pod Autoscaler
+# Mantiene el uso de CPU cerca del 50 % de lo pedido (requests.cpu = 200m): si sube, agrega Pods
+# hasta 5; si baja, quita hasta quedar en 2. Necesita Metrics Server (k3s lo trae incluido).
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: web-hpa
+  labels:
+    app: web-hpa
+spec:
+  scaleTargetRef: # a qué Deployment escala
+    apiVersion: apps/v1
+    kind: Deployment
+    name: web-hpa
+  minReplicas: 2
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 60 # baja después de 1 minuto tranquilo (por omisión son 5)

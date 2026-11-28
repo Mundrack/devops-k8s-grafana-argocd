@@ -1,0 +1,8 @@
+# Tarea 2 · Deployment y ReplicaSet con Grafana.
+# Un namespace propio para que todo lo de la tarea quede junto y se pueda borrar de una vez.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: grafana-demo
+  labels:
+    tarea: deployment-replicaset

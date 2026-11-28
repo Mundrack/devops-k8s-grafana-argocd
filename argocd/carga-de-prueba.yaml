@@ -1,0 +1,22 @@
+# Generador de carga para probar el HPA (va fuera de argocd/app a propósito: no es parte de la
+# aplicación y Argo CD no lo maneja). Se aplica, se mira cómo suben las réplicas y se borra:
+#   kubectl apply -f argocd/carga-de-prueba.yaml
+#   kubectl get hpa web-hpa -n web-hpa --watch
+#   kubectl delete -f argocd/carga-de-prueba.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: generador-de-carga
+  namespace: web-hpa
+  labels:
+    app: generador-de-carga
+spec:
+  restartPolicy: Never
+  containers:
+    - name: carga
+      image: busybox:1.37
+      command: ["/bin/sh", "-c", "while true; do wget -q -O- http://web-hpa >/dev/null; done"]
+      resources:
+        limits:
+          cpu: 300m
+          memory: 32Mi

@@ -1,0 +1,18 @@
+# Tarea 4 · Argo CD (GitOps) · 2. Service
+# Tipo NodePort: abre el puerto 30080 en el nodo. En el clúster local (k3d) ese puerto está
+# publicado en http://localhost:30080. Encuentra los Pods por la etiqueta app=web-hpa.
+apiVersion: v1
+kind: Service
+metadata:
+  name: web-hpa
+  labels:
+    app: web-hpa
+spec:
+  type: NodePort
+  selector:
+    app: web-hpa
+  ports:
+    - name: http
+      port: 80 # puerto del Service dentro del clúster
+      targetPort: 80 # puerto del contenedor (containerPort)
+      nodePort: 30080 # puerto publicado en el nodo

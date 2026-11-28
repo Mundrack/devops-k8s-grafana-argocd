@@ -1,0 +1,34 @@
+# Tarea 4 · Argo CD (GitOps) · 4. La aplicación de Argo CD
+# Le dice a Argo CD: «lo que esté en la carpeta argocd/app de este repositorio público, en la rama
+# main, tiene que estar igual en el namespace web-hpa del clúster». Con la sincronización automática,
+# cada cambio que se sube a Git se aplica solo, y si alguien cambia algo a mano en el clúster,
+# Argo CD lo devuelve a lo que dice Git (selfHeal).
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: web-hpa
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/Mundrack/devops-k8s-grafana-argocd.git
+    targetRevision: main
+    path: argocd/app # la ruta donde están los tres manifiestos
+  destination:
+    server: https://kubernetes.default.svc # el mismo clúster donde corre Argo CD
+    namespace: web-hpa
+  syncPolicy:
+    automated: # Automated Sync
+      prune: true # borra del clúster lo que se borre de Git
+      selfHeal: true # deshace los cambios hechos a mano en el clúster
+    syncOptions:
+      - CreateNamespace=true
+      - RespectIgnoreDifferences=true
+  # El HPA cambia la cantidad de réplicas del Deployment. Sin esto, Argo CD vería esa diferencia
+  # con Git (replicas: 2) y la «corregiría», peleando con el HPA. Así el HPA manda en las réplicas.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      name: web-hpa
+      jsonPointers:
+        - /spec/replicas
