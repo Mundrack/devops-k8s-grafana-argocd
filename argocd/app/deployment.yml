@@ -28,7 +28,7 @@ spec:
               containerPort: 80 # el puerto de la aplicación
           env:
             - name: VERSION_DESPLIEGUE
-              value: "v1" # se cambia en Git para mostrar la sincronización automática
+              value: "v2" # se cambia en Git para mostrar la sincronización automática
           resources:
             requests: # lo que el Pod reserva; el HPA calcula el % de CPU sobre esto
               cpu: 200m
